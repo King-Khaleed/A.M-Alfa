@@ -71,7 +71,8 @@ export default function DispensingPage() {
   const { inventory, refreshInventory } = useInventory();
   const currentUser = authService.getCurrentUser();
 
-  const [dateTime, setDateTime] = useState(format(new Date(), "yyyy-MM-dd'T'HH:mm"));
+  const [dateTime, setDateTime] = useState("");
+  const [maxDateTime, setMaxDateTime] = useState("");
   const [liters, setLiters] = useState("");
   const [price, setPrice] = useState(inventory?.pricePerLiter || 165);
   const [paymentMethod, setPaymentMethod] = useState("cash");
@@ -82,6 +83,12 @@ export default function DispensingPage() {
 
   const availableStock = inventory?.currentStock || 0;
   const isAdmin = currentUser?.role === 'admin';
+
+  useEffect(() => {
+    const now = format(new Date(), "yyyy-MM-dd'T'HH:mm");
+    setDateTime(now);
+    setMaxDateTime(now);
+  }, []);
 
   useEffect(() => {
     if (inventory) {
@@ -221,7 +228,7 @@ export default function DispensingPage() {
                     type="datetime-local"
                     value={dateTime}
                     onChange={(e) => setDateTime(e.target.value)}
-                    max={format(new Date(), "yyyy-MM-dd'T'HH:mm")}
+                    max={maxDateTime}
                   />
                 </div>
                 <div>
