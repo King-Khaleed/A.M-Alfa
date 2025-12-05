@@ -4,16 +4,35 @@ import { storage, alertService } from '@/lib/storage';
 import { authService } from '@/lib/auth';
 import type { User, FuelTransaction, Shift, Inventory, Alert, StationSettings } from '@/lib/types';
 
+// Helper for listening to storage events
+const useStorageListener = (refresh: () => void) => {
+  useEffect(() => {
+    const handleStorageChange = () => {
+      refresh();
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('localStorageUpdated', handleStorageChange);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('localStorageUpdated', handleStorageChange);
+    };
+  }, [refresh]);
+};
+
 export const useUsers = () => {
   const [users, setUsers] = useState<User[]>([]);
-  
-  useEffect(() => {
-    setUsers(storage.getUsers());
-  }, []);
   
   const refreshUsers = useCallback(() => {
     setUsers(storage.getUsers());
   }, []);
+  
+  useEffect(() => {
+    refreshUsers();
+  }, [refreshUsers]);
+  
+  useStorageListener(refreshUsers);
   
   return { users, refreshUsers };
 };
@@ -35,6 +54,8 @@ export const useTransactions = (filter?: { startDate?: string; endDate?: string 
     refreshTransactions();
   }, [refreshTransactions]);
   
+  useStorageListener(refreshTransactions);
+  
   const addTransaction = useCallback((transactionData: Omit<FuelTransaction, 'id'>) => {
     if (typeof window === 'undefined') return null;
     const newTx = storage.addTransaction(transactionData);
@@ -50,10 +71,8 @@ export const useTransactions = (filter?: { startDate?: string; endDate?: string 
         alertService.checkLowStock();
     }
     
-    refreshTransactions();
-    
     return newTx;
-  }, [refreshTransactions]);
+  }, []);
   
   return { transactions, addTransaction, refreshTransactions };
 };
@@ -74,6 +93,8 @@ export const useShifts = () => {
     refreshShifts();
   }, [refreshShifts]);
   
+  useStorageListener(refreshShifts);
+  
   const startShift = useCallback((shiftData: Omit<Shift, 'id' | 'status' | 'totalTransactions' | 'totalLiters' | 'totalAmount'>) => {
     if (typeof window === 'undefined') return null;
     const active = storage.getActiveShift();
@@ -90,11 +111,9 @@ export const useShifts = () => {
       totalAmount: 0,
     });
     if (!newShift) return null;
-
-    refreshShifts();
     
     return newShift;
-  }, [refreshShifts]);
+  }, []);
   
   const endShift = useCallback((shiftId: string, endData: {
     endTime: string;
@@ -109,8 +128,6 @@ export const useShifts = () => {
     });
     
     if (shift) {
-      refreshShifts();
-      
       // Create shift completion alert
       storage.addAlert({
         type: 'shift_completed',
@@ -122,7 +139,7 @@ export const useShifts = () => {
     }
     
     return shift;
-  }, [refreshShifts]);
+  }, []);
   
   return { shifts, activeShift, startShift, endShift, refreshShifts };
 };
@@ -140,6 +157,8 @@ export const useInventory = () => {
     refreshInventory();
   }, [refreshInventory]);
   
+  useStorageListener(refreshInventory);
+  
   const updatePrice = useCallback((newPrice: number) => {
     const user = authService.getCurrentUser();
     if (user?.role !== 'admin') {
@@ -151,8 +170,6 @@ export const useInventory = () => {
       pricePerLiter: newPrice,
       lastUpdatedBy: user.id,
     });
-    
-    refreshInventory();
     
     // Create price change alert
     if(updated) {
@@ -166,7 +183,7 @@ export const useInventory = () => {
     }
     
     return updated;
-  }, [inventory, refreshInventory]);
+  }, [inventory]);
 
   return { inventory, updatePrice, refreshInventory };
 };
@@ -187,16 +204,16 @@ export const useAlerts = () => {
     refreshAlerts();
   }, [refreshAlerts]);
   
+  useStorageListener(refreshAlerts);
+  
   const markAsRead = useCallback((alertId: string) => {
     storage.markAlertAsRead(alertId);
-    refreshAlerts();
-  }, [refreshAlerts]);
+  }, []);
   
   const addAlert = useCallback((alertData: Omit<Alert, 'id' | 'read' | 'createdAt'>) => {
     const newAlert = storage.addAlert(alertData);
-    refreshAlerts();
     return newAlert;
-  }, [refreshAlerts]);
+  }, []);
   
   return { alerts, unreadCount, markAsRead, addAlert, refreshAlerts };
 };
@@ -204,19 +221,22 @@ export const useAlerts = () => {
 export const useSettings = () => {
   const [settings, setSettings] = useState<StationSettings | null>(null);
   
-  useEffect(() => {
+  const refreshSettings = useCallback(() => {
     if (typeof window !== 'undefined') {
         setSettings(storage.getSettings());
     }
   }, []);
+
+  useEffect(() => {
+    refreshSettings();
+  }, [refreshSettings]);
+  
+  useStorageListener(refreshSettings);
   
   const updateSettings = useCallback((updates: Partial<StationSettings>) => {
     const updated = storage.updateSettings(updates);
-    setSettings(updated);
     return updated;
   }, []);
   
   return { settings, updateSettings };
 };
-
-    

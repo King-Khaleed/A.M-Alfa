@@ -1,5 +1,5 @@
 
-import { storage } from './storage';
+import { storage, triggerStorageUpdate } from './storage';
 import type { User } from './types';
 
 export const authService = {
@@ -14,7 +14,7 @@ export const authService = {
       );
       localStorage.setItem('fsms_users', JSON.stringify(updatedUsers));
       
-      storage.setCurrentUser(user);
+      storage.setCurrentUser(user); // This will trigger storage update
       return { success: true, user };
     }
     
@@ -33,7 +33,7 @@ export const authService = {
       };
     }
     
-    storage.setCurrentUser(null);
+    storage.setCurrentUser(null); // This will trigger storage update
     return { success: true };
   },
 
@@ -59,6 +59,7 @@ export const authService = {
         storage.setCurrentUser(users[index]);
       }
       
+      triggerStorageUpdate();
       return users[index];
     }
     
@@ -76,6 +77,7 @@ export const authService = {
     
     users.push(newUser);
     localStorage.setItem('fsms_users', JSON.stringify(users));
+    triggerStorageUpdate();
     return newUser;
   },
 };

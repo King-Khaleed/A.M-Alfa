@@ -12,6 +12,12 @@ const STORAGE_KEYS = {
   PENDING_SYNC: 'fsms_pending_sync',
 } as const;
 
+// Custom event to notify components of storage changes within the same tab
+export const triggerStorageUpdate = () => {
+  window.dispatchEvent(new Event('localStorageUpdated'));
+};
+
+
 // Initialize with mock data if storage is empty
 export const initializeStorage = () => {
   if (typeof window === 'undefined') return;
@@ -150,6 +156,7 @@ export const storage = {
   setCurrentUser: (user: User | null) => {
     if (typeof window === 'undefined') return;
     localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
+    triggerStorageUpdate();
   },
 
   addTransaction: (transaction: Omit<FuelTransaction, 'id'>): FuelTransaction | null => {
@@ -161,6 +168,7 @@ export const storage = {
     };
     transactions.push(newTransaction);
     localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(transactions));
+    triggerStorageUpdate();
     return newTransaction;
   },
 
@@ -173,6 +181,7 @@ export const storage = {
     };
     shifts.push(newShift);
     localStorage.setItem(STORAGE_KEYS.SHIFTS, JSON.stringify(shifts));
+    triggerStorageUpdate();
     return newShift;
   },
 
@@ -183,6 +192,7 @@ export const storage = {
     if (index !== -1) {
       shifts[index] = { ...shifts[index], ...updates };
       localStorage.setItem(STORAGE_KEYS.SHIFTS, JSON.stringify(shifts));
+      triggerStorageUpdate();
       return shifts[index];
     }
     return null;
@@ -194,6 +204,7 @@ export const storage = {
     if (!inventory) return null;
     const updated = { ...inventory, ...updates, lastUpdated: new Date().toISOString() };
     localStorage.setItem(STORAGE_KEYS.INVENTORY, JSON.stringify(updated));
+    triggerStorageUpdate();
     return updated;
   },
 
@@ -208,6 +219,7 @@ export const storage = {
     };
     alerts.unshift(newAlert); // Add to beginning for newest first
     localStorage.setItem(STORAGE_KEYS.ALERTS, JSON.stringify(alerts));
+    triggerStorageUpdate();
     return newAlert;
   },
 
@@ -219,6 +231,7 @@ export const storage = {
       alerts[index].read = true;
       alerts[index].acknowledgedAt = new Date().toISOString();
       localStorage.setItem(STORAGE_KEYS.ALERTS, JSON.stringify(alerts));
+      triggerStorageUpdate();
     }
   },
 
@@ -228,6 +241,7 @@ export const storage = {
     if (!settings) return null;
     const updated = { ...settings, ...updates };
     localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(updated));
+    triggerStorageUpdate();
     return updated;
   },
 
@@ -267,6 +281,7 @@ export const storage = {
       localStorage.removeItem(key);
     });
     initializeStorage();
+    triggerStorageUpdate();
   },
 };
 
