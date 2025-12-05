@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -122,14 +123,26 @@ export default function DispensingPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isLitersInvalid || parseFloat(liters) <= 0) {
+
+    const litersNum = parseFloat(liters);
+    if (litersNum <= 0) {
       toast({
         variant: "destructive",
         title: "Invalid Input",
-        description: "Please check the number of liters.",
+        description: "Liters must be greater than 0.",
       });
       return;
     }
+
+    if (isLitersInvalid) {
+      toast({
+        variant: "destructive",
+        title: "Insufficient Stock",
+        description: `Cannot dispense more than available stock (${availableStock.toLocaleString()}L)`,
+      });
+      return;
+    }
+
      if (!currentUser || !activeShift) {
       toast({
         variant: "destructive",
@@ -313,7 +326,7 @@ export default function DispensingPage() {
               </Accordion>
 
               <div className="flex flex-col sm:flex-row gap-2">
-                <Button type="submit" disabled={isLoading || isLitersInvalid || !liters || !activeShift} className="w-full">
+                <Button type="submit" disabled={isLoading || !liters || !activeShift} className="w-full">
                   {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Record Transaction
                 </Button>
@@ -439,3 +452,5 @@ export default function DispensingPage() {
     </div>
   );
 }
+
+    
