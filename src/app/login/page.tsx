@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -10,6 +11,8 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { authService } from "@/lib/auth";
+import { initializeStorage } from "@/lib/storage";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -24,6 +27,10 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [formError, setFormError] = useState("");
   const [shake, setShake] = useState(false);
+
+  React.useEffect(() => {
+    initializeStorage();
+  }, []);
 
   const validateEmail = (email: string) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -68,27 +75,31 @@ export default function LoginPage() {
       setTimeout(() => setShake(false), 500);
       return;
     }
-
+    
     setIsLoading(true);
     setFormError("");
 
-    // Simulate API call
+    // Use authService instead of mock
     setTimeout(() => {
-      if (email === "manager@alfa.com" && pin === "123456") {
-        toast({
-          title: "Login Successful",
-          description: `Redirecting to ${
-            role === "admin" ? "Admin" : "Attendant"
-          } dashboard.`,
-        });
-        router.push("/dashboard");
-      } else {
-        setFormError("Invalid email or PIN.");
-        setShake(true);
-        setTimeout(() => setShake(false), 500);
-      }
-      setIsLoading(false);
-    }, 1500);
+        const result = authService.login(email, pin);
+      
+        if (result.success && result.user) {
+            toast({
+              title: "Login Successful",
+              description: `Welcome back, ${result.user.name}.`,
+            });
+            if (result.user.role === 'admin') {
+              router.push('/dashboard');
+            } else {
+              router.push('/dashboard/dispensing');
+            }
+        } else {
+            setFormError(result.error || 'Login failed');
+            setShake(true);
+            setTimeout(() => setShake(false), 500);
+        }
+        setIsLoading(false);
+    }, 1000);
   };
 
   React.useEffect(() => {
