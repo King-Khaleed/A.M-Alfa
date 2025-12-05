@@ -10,7 +10,8 @@ import {
   CreditCard,
   BarChart,
   Menu,
-  Fuel
+  Fuel,
+  Clock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
@@ -21,6 +22,7 @@ const navItems = [
   { href: "/dashboard", icon: Home, label: "Dashboard" },
   { href: "/dashboard/sales", icon: ShoppingCart, label: "Sales" },
   { href: "/dashboard/dispensing", icon: Fuel, label: "Dispensing" },
+  { href: "/dashboard/shifts", icon: Clock, label: "Shift Management" },
   { href: "/dashboard/inventory", icon: Package, label: "Inventory" },
   { href: "/dashboard/pricing", icon: DollarSign, label: "Price Setting" },
   { href: "/dashboard/expenses", icon: CreditCard, label: "Expenses" },
@@ -91,5 +93,5 @@ export function MobileNav() {
         </nav>
       </SheetContent>
     </Sheet>
-  )
+  );
 }
