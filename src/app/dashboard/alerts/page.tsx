@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import {
   Archive,
   MailCheck,
-  Snooze,
+  Clock,
   Filter,
   MoreVertical,
 } from "lucide-react";
@@ -84,7 +84,7 @@ function AlertCard({ alert }: { alert: Alert }) {
         <DropdownMenuContent>
           <DropdownMenuItem><MailCheck className="mr-2 h-4 w-4" />Mark as Read</DropdownMenuItem>
           <DropdownMenuItem><Archive className="mr-2 h-4 w-4" />Archive</DropdownMenuItem>
-          <DropdownMenuItem><Snooze className="mr-2 h-4 w-4" />Snooze</DropdownMenuItem>
+          <DropdownMenuItem><Clock className="mr-2 h-4 w-4" />Snooze</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
