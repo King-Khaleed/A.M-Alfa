@@ -9,20 +9,23 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
+  CardFooter
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Clock, PlayCircle, StopCircle, Loader2 } from "lucide-react";
-import { useShifts } from "@/hooks/use-storage";
+import { useShifts, useTransactions } from "@/hooks/use-storage";
 import { authService } from "@/lib/auth";
 import { storage } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
+import { formatDistanceToNow } from "date-fns";
 
 export default function ShiftManagementPage() {
   const { toast } = useToast();
-  const { shifts, activeShift, startShift, endShift, refreshShifts } = useShifts();
+  const { shifts, activeShift, startShift, endShift } = useShifts();
+  const { transactions } = useTransactions();
   const currentUser = authService.getCurrentUser();
   const inventory = storage.getInventory();
 
@@ -54,6 +57,21 @@ export default function ShiftManagementPage() {
     }
     return () => clearInterval(intervalId);
   }, [activeShift]);
+  
+  const activeShiftTransactions = React.useMemo(() => {
+    if (!activeShift) return [];
+    return transactions.filter(tx => tx.shiftId === activeShift.id);
+  }, [transactions, activeShift]);
+  
+  const activeShiftTotals = React.useMemo(() => {
+    const totalLiters = activeShiftTransactions.reduce((sum, tx) => sum + tx.liters, 0);
+    const totalAmount = activeShiftTransactions.reduce((sum, tx) => sum + tx.totalAmount, 0);
+    return {
+        totalLiters,
+        totalAmount,
+        totalTransactions: activeShiftTransactions.length,
+    }
+  }, [activeShiftTransactions]);
 
 
   const handleStartShift = () => {
@@ -84,7 +102,7 @@ export default function ShiftManagementPage() {
       setIsStartingShift(false);
       setStartMeterReading("");
     } else {
-       toast({ variant: 'destructive', title: 'Failed to start shift.'});
+       toast({ variant: 'destructive', title: 'Failed to start shift. An active shift may already be in progress.'});
     }
     setIsLoading(false);
   };
@@ -129,52 +147,81 @@ export default function ShiftManagementPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 border rounded-lg">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 border rounded-lg">
             <div className="flex items-center gap-4">
               <Avatar className="h-12 w-12">
                 <AvatarImage src={`https://i.pravatar.cc/150?u=${activeShift?.attendantId || currentUser?.id}`} />
-                <AvatarFallback>{activeShift?.attendantName.charAt(0) || currentUser?.name.charAt(0)}</AvatarFallback>
+                <AvatarFallback>{activeShift?.attendantName.charAt(0) || currentUser?.name.charAt(0) || 'U'}</AvatarFallback>
               </Avatar>
               <div>
                 <p className="font-semibold">{activeShift ? activeShift.attendantName : (currentUser?.name || 'No User')}</p>
-                <p className="text-sm text-muted-foreground">{activeShift ? 'Pump Attendant (Active)' : (currentUser?.role === 'admin' ? 'Admin' : 'Pump Attendant')}</p>
+                <p className="text-sm text-muted-foreground capitalize">{activeShift ? 'Pump Attendant (Active)' : (currentUser?.role || 'No Role')}</p>
               </div>
             </div>
             <div className="text-center">
               <p className="text-sm text-muted-foreground">
                 {activeShift ? "Elapsed Time" : "Current Status"}
               </p>
-              <div className="flex items-center gap-2 text-2xl font-bold">
+              <div className="flex items-center justify-center gap-2 text-2xl font-bold">
                 <Clock className="h-6 w-6" />
                 <span>{activeShift ? elapsedTime : "No Active Shift"}</span>
               </div>
             </div>
-            {activeShift && currentUser?.id === activeShift.attendantId ? (
-              <Button
-                size="lg"
-                variant="destructive"
-                onClick={() => setIsEndingShift(true)}
-                className="w-full sm:w-auto"
-              >
-                <StopCircle className="mr-2 h-5 w-5" />
-                End My Shift
-              </Button>
-            ) : (
-              <Button
-                size="lg"
-                onClick={() => setIsStartingShift(true)}
-                className="w-full sm:w-auto"
-                disabled={!userCanStartShift}
-              >
-                <PlayCircle className="mr-2 h-5 w-5" />
-                Start Shift
-              </Button>
-            )}
+            <div className="flex items-center justify-center">
+                {activeShift && currentUser?.id === activeShift.attendantId ? (
+                <Button
+                    size="lg"
+                    variant="destructive"
+                    onClick={() => setIsEndingShift(true)}
+                    className="w-full sm:w-auto"
+                >
+                    <StopCircle className="mr-2 h-5 w-5" />
+                    End My Shift
+                </Button>
+                ) : (
+                <Button
+                    size="lg"
+                    onClick={() => setIsStartingShift(true)}
+                    className="w-full sm:w-auto"
+                    disabled={!userCanStartShift}
+                >
+                    <PlayCircle className="mr-2 h-5 w-5" />
+                    Start Shift
+                </Button>
+                )}
+            </div>
           </div>
+          {activeShift && (
+             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                <Card>
+                    <CardHeader className="pb-2">
+                        <CardTitle className="text-sm font-medium">Total Volume</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{activeShiftTotals.totalLiters.toFixed(2)} L</div>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="pb-2">
+                        <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">₦{activeShiftTotals.totalAmount.toLocaleString(undefined, {minimumFractionDigits: 2})}</div>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="pb-2">
+                        <CardTitle className="text-sm font-medium">Transactions</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{activeShiftTotals.totalTransactions}</div>
+                    </CardContent>
+                </Card>
+             </div>
+          )}
         </CardContent>
       </Card>
       
-       {/* Shift History and Analytics will be added here */}
       <Card>
         <CardHeader>
           <CardTitle>Shift History</CardTitle>
@@ -182,17 +229,24 @@ export default function ShiftManagementPage() {
         </CardHeader>
         <CardContent>
           <div className="space-y-2">
-            {shifts.slice(0, 10).map(shift => (
+            {shifts.length > 0 ? shifts.slice(0, 10).map(shift => (
               <div key={shift.id} className="border rounded-lg p-4">
-                <div className="flex justify-between items-center">
+                <div className="grid grid-cols-2 md:grid-cols-4 items-center gap-4">
                   <div>
                     <p className="font-medium">{shift.attendantName}</p>
                     <p className="text-sm text-muted-foreground">
-                      {new Date(shift.startTime).toLocaleString()}
+                      {new Date(shift.startTime).toLocaleDateString()}
                     </p>
                   </div>
-                   <div className="text-center">
-                     <p className="font-medium">{shift.status}</p>
+                  <div className="text-left md:text-center">
+                     <p className="text-sm text-muted-foreground">Duration</p>
+                     <p className="font-medium">
+                        {shift.endTime ? formatDistanceToNow(new Date(shift.startTime), { addSuffix: false }) : 'Ongoing'}
+                     </p>
+                  </div>
+                   <div className="text-left md:text-center">
+                     <p className="text-sm text-muted-foreground">Status</p>
+                     <p className="font-medium capitalize">{shift.status}</p>
                    </div>
                   <div className="text-right">
                     <p className="font-medium">₦{shift.totalAmount.toLocaleString()}</p>
@@ -200,7 +254,11 @@ export default function ShiftManagementPage() {
                   </div>
                 </div>
               </div>
-            ))}
+            )) : (
+                <div className="text-center py-10 text-muted-foreground">
+                    No completed shifts yet.
+                </div>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -285,5 +343,3 @@ export default function ShiftManagementPage() {
     </div>
   );
 }
-
-    

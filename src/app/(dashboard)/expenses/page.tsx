@@ -58,28 +58,38 @@ export default function ExpensesPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {expensesData.map((expense) => (
-              <TableRow key={expense.id}>
-                <TableCell>
-                  <Badge variant="outline">{expense.category}</Badge>
-                </TableCell>
-                <TableCell className="font-medium">{expense.description}</TableCell>
-                <TableCell className="hidden md:table-cell">
-                  {format(expense.date, "PPP")}
-                </TableCell>
-                <TableCell className="text-right">
-                  ${expense.amount.toFixed(2)}
+            {expensesData.length > 0 ? (
+              expensesData.map((expense) => (
+                <TableRow key={expense.id}>
+                  <TableCell>
+                    <Badge variant="outline">{expense.category}</Badge>
+                  </TableCell>
+                  <TableCell className="font-medium">{expense.description}</TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {format(expense.date, "PPP")}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    ${expense.amount.toFixed(2)}
+                  </TableCell>
+                </TableRow>
+              ))
+            ) : (
+              <TableRow>
+                <TableCell colSpan={4} className="h-24 text-center">
+                  No expenses recorded.
                 </TableCell>
               </TableRow>
-            ))}
+            )}
           </TableBody>
         </Table>
       </CardContent>
-      <CardFooter>
-        <div className="text-xs text-muted-foreground">
-          Showing <strong>1-{expensesData.length}</strong> of <strong>{expensesData.length}</strong> expenses
-        </div>
-      </CardFooter>
+      {expensesData.length > 0 && (
+        <CardFooter>
+          <div className="text-xs text-muted-foreground">
+            Showing <strong>1-{expensesData.length}</strong> of <strong>{expensesData.length}</strong> expenses
+          </div>
+        </CardFooter>
+      )}
     </Card>
   );
 }

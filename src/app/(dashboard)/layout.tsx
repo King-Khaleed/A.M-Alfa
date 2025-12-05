@@ -21,6 +21,8 @@ import { DashboardNav, MobileNav, BottomNavBar } from "@/components/dashboard-na
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { AuthGuard } from "@/components/auth-guard";
+import { useAlerts } from "@/hooks/use-storage";
+import { Badge } from "@/components/ui/badge";
 
 export default function DashboardLayout({
   children,
@@ -29,6 +31,7 @@ export default function DashboardLayout({
 }) {
   const userAvatar = PlaceHolderImages.find((p) => p.id === "user-avatar");
   const isDesktop = useMediaQuery("(min-width: 768px)");
+  const { unreadCount, alerts } = useAlerts();
 
   return (
     <AuthGuard>
@@ -60,10 +63,33 @@ export default function DashboardLayout({
                 </div>
               </form>
             </div>
-            <Button variant="ghost" size="icon" className="rounded-full">
-              <Bell className="h-5 w-5" />
-              <span className="sr-only">Toggle notifications</span>
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" className="rounded-full relative">
+                  <Bell className="h-5 w-5" />
+                  {unreadCount > 0 && (
+                    <Badge variant="destructive" className="absolute -top-1 -right-1 h-5 w-5 justify-center p-0">{unreadCount}</Badge>
+                  )}
+                  <span className="sr-only">Toggle notifications</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-80">
+                <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {alerts.filter(a => !a.read).slice(0, 3).map((n, i) => (
+                  <DropdownMenuItem key={i} className="flex flex-col items-start gap-1" asChild>
+                      <Link href="/dashboard/alerts">
+                        <p className="font-semibold">{n.title}</p>
+                        <p className="text-xs text-muted-foreground">{n.message}</p>
+                      </Link>
+                  </DropdownMenuItem>
+                ))}
+                 <DropdownMenuSeparator />
+                 <DropdownMenuItem className="justify-center text-sm text-primary" asChild>
+                   <Link href="/dashboard/alerts">View all notifications</Link>
+                 </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="secondary" size="icon" className="rounded-full">
