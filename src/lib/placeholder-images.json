@@ -1,3 +1,16 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "user-avatar",
+      "description": "A placeholder for a user's avatar image.",
+      "imageUrl": "https://images.unsplash.com/photo-1521119989659-a83eee488004?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxwZXJzb24lMjBwb3J0cmFpdHxlbnwwfHx8fDE3NjQ5MjI1MDh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "person portrait"
+    },
+    {
+      "id": "login-background",
+      "description": "Abstract background image for the login page.",
+      "imageUrl": "https://images.unsplash.com/photo-1611533761160-c3fadf296645?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxwZXRyb2wlMjBzdGF0aW9uJTIwbmlnaHR8ZW58MHx8fHwxNzY0OTY2NjE3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "petrol station night"
+    }
+  ]
 }
