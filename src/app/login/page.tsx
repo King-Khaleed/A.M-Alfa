@@ -1,82 +1,251 @@
+"use client";
+
+import * as React from "react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Fuel, Mail, Eye, EyeOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import Link from "next/link";
-import { Logo } from "@/components/logo";
-import Image from "next/image";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 export default function LoginPage() {
-  const bgImage = PlaceHolderImages.find((p) => p.id === "login-background");
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const [email, setEmail] = useState("");
+  const [pin, setPin] = useState("");
+  const [role, setRole] = useState("attendant");
+  const [emailError, setEmailError] = useState("");
+  const [pinError, setPinError] = useState("");
+  const [showPin, setShowPin] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [shake, setShake] = useState(false);
+
+  const validateEmail = (email: string) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      setEmailError("Valid email required");
+      return false;
+    }
+    setEmailError("");
+    return true;
+  };
+
+  const validatePin = (pin: string) => {
+    if (!/^\d{4,6}$/.test(pin)) {
+      setPinError("PIN must be 4-6 digits");
+      return false;
+    }
+    setPinError("");
+    return true;
+  };
+
+  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newEmail = e.target.value;
+    setEmail(newEmail);
+    validateEmail(newEmail);
+  };
+
+  const handlePinChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newPin = e.target.value.replace(/\D/g, "");
+    if (newPin.length <= 6) {
+      setPin(newPin);
+      validatePin(newPin);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const isEmailValid = validateEmail(email);
+    const isPinValid = validatePin(pin);
+
+    if (!isEmailValid || !isPinValid) {
+      setShake(true);
+      setTimeout(() => setShake(false), 500);
+      return;
+    }
+
+    setIsLoading(true);
+    setFormError("");
+
+    // Simulate API call
+    setTimeout(() => {
+      if (email === "manager@alfa.com" && pin === "123456") {
+        toast({
+          title: "Login Successful",
+          description: `Redirecting to ${
+            role === "admin" ? "Admin" : "Attendant"
+          } dashboard.`,
+        });
+        router.push("/dashboard");
+      } else {
+        setFormError("Invalid email or PIN.");
+        setShake(true);
+        setTimeout(() => setShake(false), 500);
+      }
+      setIsLoading(false);
+    }, 1500);
+  };
+
+  React.useEffect(() => {
+    if (formError) {
+      const timer = setTimeout(() => setFormError(""), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [formError]);
 
   return (
-    <div className="w-full lg:grid lg:min-h-[100vh] lg:grid-cols-2 xl:min-h-[100vh]">
-      <div className="flex items-center justify-center py-12">
-        <Card className="mx-auto grid w-[350px] gap-6 border-0 shadow-none sm:border sm:shadow-sm">
-          <CardHeader className="text-center space-y-4">
-            <div className="flex justify-center">
-              <Logo />
-            </div>
-            <CardTitle className="text-3xl font-bold">Welcome Back</CardTitle>
-            <CardDescription>
-              Enter your credentials to access your dashboard.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="manager@alfa.com"
-                  required
-                  defaultValue="manager@alfa.com"
-                />
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-center">
-                  <Label htmlFor="password">Password</Label>
-                  <Link
-                    href="#"
-                    className="ml-auto inline-block text-sm underline"
+    <div className="w-full min-h-screen lg:grid lg:grid-cols-2">
+      <div className="hidden lg:flex flex-col items-center justify-center bg-gradient-to-br from-[#0056D2] to-[#003D99] p-8 text-white">
+        <div className="text-center">
+          <Fuel className="h-16 w-16 mx-auto mb-6" />
+          <h1 className="text-3xl font-bold">Fuel Station Management System</h1>
+          <p className="text-white/80 mt-2">Efficient. Reliable. Digital.</p>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-center p-6 sm:p-12 bg-white">
+        <div className={cn("w-full max-w-sm", shake && "animate-shake")}>
+          <div className="text-center mb-8 lg:hidden">
+            <Fuel className="h-12 w-12 mx-auto mb-4 text-primary" />
+          </div>
+          <h2 className="text-2xl font-semibold text-center text-[#212529] mb-8">
+            Sign In to FSMS
+          </h2>
+          <form onSubmit={handleSubmit} noValidate>
+            <div className="grid gap-6">
+              <div className="relative">
+                <div className="relative">
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder=" "
+                    value={email}
+                    onChange={handleEmailChange}
+                    onBlur={() => validateEmail(email)}
+                    className={cn(
+                      "peer pl-10 h-12 pt-4",
+                      emailError && "border-destructive"
+                    )}
+                    required
+                    inputMode="email"
+                    aria-label="Email Address"
+                  />
+                  <Label
+                    htmlFor="email"
+                    className="absolute left-10 top-1/2 -translate-y-1/2 text-muted-foreground transition-all duration-300 peer-placeholder-shown:top-1/2 peer-placeholder-shown:text-base peer-focus:top-3 peer-focus:text-xs peer-[:not(:placeholder-shown)]:top-3 peer-[:not(:placeholder-shown)]:text-xs"
                   >
-                    Forgot your password?
-                  </Link>
+                    Email Address
+                  </Label>
                 </div>
-                <Input id="password" type="password" required defaultValue="password"/>
+                {emailError && (
+                  <p className="text-xs text-destructive mt-1">
+                    {emailError}
+                  </p>
+                )}
               </div>
-              <Button type="submit" className="w-full" asChild>
-                <Link href="/dashboard">Login</Link>
+
+              <div className="relative">
+                <div className="relative">
+                  <Input
+                    id="pin"
+                    type={showPin ? "text" : "password"}
+                    placeholder=" "
+                    value={pin}
+                    onChange={handlePinChange}
+                    onBlur={() => validatePin(pin)}
+                    className={cn(
+                      "peer h-12 pt-4 pr-10",
+                      pinError && "border-destructive"
+                    )}
+                    maxLength={6}
+                    pattern="\d{4,6}"
+                    inputMode="numeric"
+                    required
+                    aria-label="PIN"
+                  />
+                  <Label
+                    htmlFor="pin"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground transition-all duration-300 peer-placeholder-shown:top-1/2 peer-placeholder-shown:text-base peer-focus:top-3 peer-focus:text-xs peer-[:not(:placeholder-shown)]:top-3 peer-[:not(:placeholder-shown)]:text-xs"
+                  >
+                    PIN
+                  </Label>
+                  <button
+                    type="button"
+                    onClick={() => setShowPin(!showPin)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                    aria-label={showPin ? "Hide PIN" : "Show PIN"}
+                  >
+                    {showPin ? (
+                      <EyeOff className="h-5 w-5" />
+                    ) : (
+                      <Eye className="h-5 w-5" />
+                    )}
+                  </button>
+                </div>
+                {pinError && (
+                  <p className="text-xs text-destructive mt-1">{pinError}</p>
+                )}
+              </div>
+
+              <RadioGroup
+                value={role}
+                onValueChange={setRole}
+                className="grid grid-cols-2 gap-0 border rounded-md overflow-hidden h-11"
+              >
+                <Label
+                  htmlFor="attendant"
+                  className={cn(
+                    "flex items-center justify-center text-sm font-medium cursor-pointer transition-colors h-full",
+                    role === "attendant"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-transparent text-muted-foreground"
+                  )}
+                >
+                  <RadioGroupItem value="attendant" id="attendant" className="sr-only" />
+                  Pump Attendant
+                </Label>
+                <Label
+                  htmlFor="admin"
+                  className={cn(
+                    "flex items-center justify-center text-sm font-medium cursor-pointer transition-colors h-full",
+                    role === "admin"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-transparent text-muted-foreground"
+                  )}
+                >
+                  <RadioGroupItem value="admin" id="admin" className="sr-only" />
+                  Station Admin
+                </Label>
+              </RadioGroup>
+
+              <Button
+                type="submit"
+                className="w-full h-12 text-base bg-gradient-to-r from-[#0056D2] to-[#003D99] hover:brightness-90 transition-all"
+                disabled={isLoading}
+              >
+                {isLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Signing in...
+                  </>
+                ) : (
+                  "Login"
+                )}
               </Button>
             </div>
-            <div className="mt-4 text-center text-sm">
-              Don&apos;t have an account?{" "}
-              <Link href="/signup" className="underline">
-                Sign up
-              </Link>
+          </form>
+          {formError && (
+            <div className="mt-4 p-3 bg-destructive text-destructive-foreground text-center text-sm rounded-md">
+              {formError}
             </div>
-          </CardContent>
-        </Card>
-      </div>
-      <div className="hidden bg-muted lg:block">
-        {bgImage && (
-            <Image
-                src={bgImage.imageUrl}
-                alt="Login Background"
-                data-ai-hint={bgImage.imageHint}
-                width="1920"
-                height="1080"
-                className="h-full w-full object-cover dark:brightness-[0.2] dark:grayscale"
-            />
-        )}
+          )}
+        </div>
       </div>
     </div>
   );
