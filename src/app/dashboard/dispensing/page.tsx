@@ -125,20 +125,22 @@ export default function DispensingPage() {
     e.preventDefault();
 
     const litersNum = parseFloat(liters);
-    if (litersNum <= 0) {
+     const validationError = (liters: number) => {
+      if (liters <= 0) {
+        return 'Liters must be greater than 0';
+      }
+      if (inventory && liters > inventory.currentStock) {
+        return `Cannot dispense more than available stock (${inventory.currentStock.toLocaleString()}L)`;
+      }
+      return null;
+    };
+
+    const error = validationError(litersNum);
+    if (error) {
       toast({
         variant: "destructive",
         title: "Invalid Input",
-        description: "Liters must be greater than 0.",
-      });
-      return;
-    }
-
-    if (isLitersInvalid) {
-      toast({
-        variant: "destructive",
-        title: "Insufficient Stock",
-        description: `Cannot dispense more than available stock (${availableStock.toLocaleString()}L)`,
+        description: error,
       });
       return;
     }
@@ -452,5 +454,3 @@ export default function DispensingPage() {
     </div>
   );
 }
-
-    

@@ -20,7 +20,7 @@ import { useShifts, useTransactions } from "@/hooks/use-storage";
 import { authService } from "@/lib/auth";
 import { storage } from "@/lib/storage";
 import { useToast } from "@/hooks/use-toast";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow, formatDistanceStrict } from "date-fns";
 
 export default function ShiftManagementPage() {
   const { toast } = useToast();
@@ -135,6 +135,10 @@ export default function ShiftManagementPage() {
 
   const userCanStartShift = currentUser && (currentUser.role === 'admin' || (currentUser.role === 'attendant' && !activeShift));
   
+  const getShiftDuration = (shift: any) => {
+    if (!shift.endTime) return 'Ongoing';
+    return formatDistanceStrict(new Date(shift.endTime), new Date(shift.startTime));
+  }
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold md:text-3xl">Shift Management</h1>
@@ -241,7 +245,7 @@ export default function ShiftManagementPage() {
                   <div className="text-left md:text-center">
                      <p className="text-sm text-muted-foreground">Duration</p>
                      <p className="font-medium">
-                        {shift.endTime ? formatDistanceToNow(new Date(shift.startTime), { addSuffix: false }) : 'Ongoing'}
+                        {getShiftDuration(shift)}
                      </p>
                   </div>
                    <div className="text-left md:text-center">
