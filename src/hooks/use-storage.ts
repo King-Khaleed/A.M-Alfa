@@ -31,7 +31,8 @@ export const useTransactions = (filter?: { startDate?: string; endDate?: string 
     }
   }, [filter]);
   
-  const addTransaction = useCallback((transactionData: Omit<FuelTransaction, 'id' | 'synced'>) => {
+  const addTransaction = useCallback((transactionData: Omit<FuelTransaction, 'id'>) => {
+    if (typeof window === 'undefined') return null;
     const newTx = storage.addTransaction(transactionData);
     if (!newTx) return null;
     
@@ -46,7 +47,7 @@ export const useTransactions = (filter?: { startDate?: string; endDate?: string 
     }
     
     // Update today's transactions state
-    setTransactions(prev => [newTx, ...prev]);
+    setTransactions(prev => [newTx, ...prev].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()));
     
     return newTx;
   }, []);

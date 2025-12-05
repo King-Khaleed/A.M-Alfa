@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Card,
   CardContent,
@@ -34,11 +34,9 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Badge } from "@/components/ui/badge";
 import {
   Fuel,
   Info,
-  ChevronDown,
   Car,
   Bike,
   Truck,
@@ -52,7 +50,6 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
-import { salesData } from "@/lib/data";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -60,23 +57,36 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Progress } from "@/components/ui/progress";
+import { useTransactions, useShifts, useInventory } from '@/hooks/use-storage';
+import { authService } from '@/lib/auth';
+import type { FuelTransaction } from "@/lib/types";
 
-const availableStock = 12450; // Mock data
-const currentPrice = 165.0; // Mock data, Admin can edit
-const isAdmin = true; // Mock role for view switching
-
-type VehicleType = "Car" | "Bike" | "Truck";
+type VehicleType = "car" | "bike" | "truck";
 
 export default function DispensingPage() {
   const { toast } = useToast();
+  const { transactions: recentTransactions, addTransaction } = useTransactions();
+  const { activeShift } = useShifts();
+  const { inventory, refreshInventory } = useInventory();
+  const currentUser = authService.getCurrentUser();
+
   const [dateTime, setDateTime] = useState(format(new Date(), "yyyy-MM-dd'T'HH:mm"));
   const [liters, setLiters] = useState("");
-  const [price, setPrice] = useState(currentPrice);
-  const [paymentMethod, setPaymentMethod] = useState("Cash");
-  const [vehicleType, setVehicleType] = useState<VehicleType>("Car");
+  const [price, setPrice] = useState(inventory?.pricePerLiter || 165);
+  const [paymentMethod, setPaymentMethod] = useState("cash");
+  const [vehicleType, setVehicleType] = useState<VehicleType>("car");
   const [plateNumber, setPlateNumber] = useState("");
   const [notes, setNotes] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+
+  const availableStock = inventory?.currentStock || 0;
+  const isAdmin = currentUser?.role === 'admin';
+
+  useEffect(() => {
+    if (inventory) {
+      setPrice(inventory.pricePerLiter);
+    }
+  }, [inventory]);
 
   const totalAmount = useMemo(() => {
     const litersNum = parseFloat(liters);
@@ -86,13 +96,13 @@ export default function DispensingPage() {
   const isLitersInvalid = useMemo(() => {
     const litersNum = parseFloat(liters);
     return !isNaN(litersNum) && litersNum > availableStock;
-  }, [liters]);
+  }, [liters, availableStock]);
 
   const handleClearForm = () => {
     setDateTime(format(new Date(), "yyyy-MM-dd'T'HH:mm"));
     setLiters("");
-    setPaymentMethod("Cash");
-    setVehicleType("Car");
+    setPaymentMethod("cash");
+    setVehicleType("car");
     setPlateNumber("");
     setNotes("");
   };
@@ -102,7 +112,7 @@ export default function DispensingPage() {
         toast({
             variant: 'destructive',
             title: 'Not enough stock!',
-            description: `Cannot dispense ${l}L, only ${availableStock}L available.`,
+            description: `Cannot dispense ${l}L, only ${availableStock.toLocaleString()}L available.`,
         });
         setLiters(availableStock.toString());
     } else {
@@ -120,16 +130,62 @@ export default function DispensingPage() {
       });
       return;
     }
-    setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+     if (!currentUser || !activeShift) {
       toast({
-        title: "Transaction Recorded",
-        description: `${liters}L dispensed for ₦${totalAmount.toFixed(2)}.`,
+        variant: "destructive",
+        title: "Action Not Allowed",
+        description: "You must be logged in and have an active shift to record a transaction.",
       });
-      handleClearForm();
-    }, 1500);
+      return;
+    }
+    
+    setIsLoading(true);
+
+    const newTransaction: Omit<FuelTransaction, 'id'> = {
+        timestamp: new Date(dateTime).toISOString(),
+        attendantId: currentUser.id,
+        attendantName: currentUser.name,
+        fuelType: 'PMS',
+        liters: parseFloat(liters),
+        pricePerLiter: price,
+        totalAmount: totalAmount,
+        paymentMethod: paymentMethod as 'cash' | 'pos' | 'transfer',
+        vehiclePlate: plateNumber || undefined,
+        vehicleType: vehicleType as 'car' | 'bike' | 'truck' | undefined,
+        notes: notes || undefined,
+        shiftId: activeShift.id,
+        synced: false,
+    };
+    
+    try {
+        addTransaction(newTransaction);
+        toast({
+            title: "Transaction Recorded",
+            description: `${newTransaction.liters}L sold for ₦${newTransaction.totalAmount.toFixed(2)}.`,
+        });
+        refreshInventory(); // Re-fetch inventory to update stock display
+        handleClearForm();
+    } catch (error) {
+        toast({
+            variant: "destructive",
+            title: "Failed to record transaction",
+            description: error instanceof Error ? error.message : "An unknown error occurred",
+        });
+    } finally {
+        setIsLoading(false);
+    }
   };
+
+  const todayTransactions = recentTransactions.filter(tx => {
+    const txDate = new Date(tx.timestamp);
+    const today = new Date();
+    return txDate.getDate() === today.getDate() && 
+           txDate.getMonth() === today.getMonth() && 
+           txDate.getFullYear() === today.getFullYear();
+  });
+  
+  const todayTotalLiters = todayTransactions.reduce((sum, tx) => sum + tx.liters, 0);
+  const todayTotalAmount = todayTransactions.reduce((sum, tx) => sum + tx.totalAmount, 0);
 
   return (
     <div className="flex flex-col lg:flex-row gap-6 h-full">
@@ -215,17 +271,17 @@ export default function DispensingPage() {
                 <Label>Payment Method</Label>
                 <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod} className="flex gap-4 mt-2">
                     <Label htmlFor="cash" className="flex flex-col items-center gap-2 p-3 border rounded-md cursor-pointer w-full data-[state=checked]:border-primary data-[state=checked]:bg-primary/10">
-                        <RadioGroupItem value="Cash" id="cash" className="sr-only"/>
+                        <RadioGroupItem value="cash" id="cash" className="sr-only"/>
                         <CircleDollarSign className="h-6 w-6"/>
                         <span>Cash</span>
                     </Label>
                      <Label htmlFor="pos" className="flex flex-col items-center gap-2 p-3 border rounded-md cursor-pointer w-full data-[state=checked]:border-primary data-[state=checked]:bg-primary/10">
-                        <RadioGroupItem value="POS" id="pos" className="sr-only"/>
+                        <RadioGroupItem value="pos" id="pos" className="sr-only"/>
                         <Droplet className="h-6 w-6"/>
                         <span>POS</span>
                     </Label>
                      <Label htmlFor="transfer" className="flex flex-col items-center gap-2 p-3 border rounded-md cursor-pointer w-full data-[state=checked]:border-primary data-[state=checked]:bg-primary/10">
-                        <RadioGroupItem value="Transfer" id="transfer" className="sr-only"/>
+                        <RadioGroupItem value="transfer" id="transfer" className="sr-only"/>
                         <Truck className="h-6 w-6"/>
                         <span>Transfer</span>
                     </Label>
@@ -239,9 +295,9 @@ export default function DispensingPage() {
                     <div>
                         <Label>Vehicle Type</Label>
                         <div className="flex gap-2 mt-1">
-                            <Button variant={vehicleType === 'Car' ? 'secondary' : 'outline'} size="icon" onClick={() => setVehicleType('Car')} type="button"><Car /></Button>
-                            <Button variant={vehicleType === 'Bike' ? 'secondary' : 'outline'} size="icon" onClick={() => setVehicleType('Bike')} type="button"><Bike /></Button>
-                            <Button variant={vehicleType === 'Truck' ? 'secondary' : 'outline'} size="icon" onClick={() => setVehicleType('Truck')} type="button"><Truck /></Button>
+                            <Button variant={vehicleType === 'car' ? 'secondary' : 'outline'} size="icon" onClick={() => setVehicleType('car')} type="button"><Car /></Button>
+                            <Button variant={vehicleType === 'bike' ? 'secondary' : 'outline'} size="icon" onClick={() => setVehicleType('bike')} type="button"><Bike /></Button>
+                            <Button variant={vehicleType === 'truck' ? 'secondary' : 'outline'} size="icon" onClick={() => setVehicleType('truck')} type="button"><Truck /></Button>
                         </div>
                     </div>
                      <div>
@@ -257,7 +313,7 @@ export default function DispensingPage() {
               </Accordion>
 
               <div className="flex flex-col sm:flex-row gap-2">
-                <Button type="submit" disabled={isLoading || isLitersInvalid || !liters} className="w-full">
+                <Button type="submit" disabled={isLoading || isLitersInvalid || !liters || !activeShift} className="w-full">
                   {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Record Transaction
                 </Button>
@@ -313,16 +369,16 @@ export default function DispensingPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {salesData.map((sale) => (
+                {todayTransactions.map((sale) => (
                   <TableRow key={sale.id}>
-                    <TableCell>{format(sale.date, "p")}</TableCell>
+                    <TableCell>{format(new Date(sale.timestamp), "p")}</TableCell>
                     <TableCell className="text-right font-mono flex items-center justify-end gap-2">
-                      <Fuel className="h-4 w-4 text-muted-foreground"/> {sale.quantity.toFixed(2)}L
+                      <Fuel className="h-4 w-4 text-muted-foreground"/> {sale.liters.toFixed(2)}L
                     </TableCell>
                     <TableCell className="text-right font-mono">
-                      ₦{sale.totalPrice.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                      ₦{sale.totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </TableCell>
-                    <TableCell>{sale.customerName}</TableCell>
+                    <TableCell>{sale.attendantName}</TableCell>
                     <TableCell className="text-right">
                        <DropdownMenu>
                         <DropdownMenuTrigger asChild>
@@ -345,38 +401,40 @@ export default function DispensingPage() {
           <CardFooter className="justify-between">
             <div className="text-sm text-muted-foreground font-bold">Total</div>
             <div className="text-right">
-                <p className="font-bold font-mono">1,240 L</p>
-                <p className="font-bold font-mono text-primary">₦ 245,800.00</p>
+                <p className="font-bold font-mono">{todayTotalLiters.toLocaleString()} L</p>
+                <p className="font-bold font-mono text-primary">₦ {todayTotalAmount.toLocaleString(undefined, {minimumFractionDigits: 2})}</p>
             </div>
           </CardFooter>
         </Card>
 
         {/* Shift Summary Card */}
-        <div className="fixed bottom-6 right-6 w-full max-w-sm">
-             <Card className="shadow-lg">
-                <CardHeader className="pb-2">
-                    <CardTitle className="text-base">Current Shift Summary</CardTitle>
-                    <CardDescription>Attendant: John Doe</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="flex justify-between items-center text-sm">
-                        <span>Total Dispensed:</span>
-                        <div className="text-right">
-                             <p className="font-mono font-semibold">1,240 L</p>
-                             <p className="font-mono font-semibold text-primary">₦245,800.00</p>
+        {activeShift && (
+            <div className="fixed bottom-6 right-6 w-full max-w-sm">
+                <Card className="shadow-lg">
+                    <CardHeader className="pb-2">
+                        <CardTitle className="text-base">Current Shift Summary</CardTitle>
+                        <CardDescription>Attendant: {activeShift.attendantName}</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="flex justify-between items-center text-sm">
+                            <span>Total Dispensed:</span>
+                            <div className="text-right">
+                                <p className="font-mono font-semibold">{activeShift.totalLiters.toLocaleString()} L</p>
+                                <p className="font-mono font-semibold text-primary">₦{activeShift.totalAmount.toLocaleString()}</p>
+                            </div>
                         </div>
-                    </div>
-                     <div className="flex justify-between items-center text-sm mt-2">
-                        <span>Transactions:</span>
-                        <span className="font-mono font-semibold">5</span>
-                    </div>
-                    <div className="mt-3">
-                        <Label className="text-xs">Shift Progress (75%)</Label>
-                        <Progress value={75} className="h-2 mt-1"/>
-                    </div>
-                </CardContent>
-            </Card>
-        </div>
+                        <div className="flex justify-between items-center text-sm mt-2">
+                            <span>Transactions:</span>
+                            <span className="font-mono font-semibold">{activeShift.totalTransactions}</span>
+                        </div>
+                        <div className="mt-3">
+                            <Label className="text-xs">Shift Progress (75%)</Label>
+                            <Progress value={75} className="h-2 mt-1"/>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+        )}
       </div>
     </div>
   );

@@ -152,13 +152,12 @@ export const storage = {
     localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
   },
 
-  addTransaction: (transaction: Omit<FuelTransaction, 'id' | 'synced'>) => {
+  addTransaction: (transaction: Omit<FuelTransaction, 'id'>): FuelTransaction | null => {
     if (typeof window === 'undefined') return null;
     const transactions = storage.getTransactions();
     const newTransaction: FuelTransaction = {
       ...transaction,
       id: `txn-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      synced: false,
     };
     transactions.push(newTransaction);
     localStorage.setItem(STORAGE_KEYS.TRANSACTIONS, JSON.stringify(transactions));
