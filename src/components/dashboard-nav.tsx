@@ -6,7 +6,7 @@ import { Menu, MoreHorizontal, Home, Fuel, Clock, BarChart } from "lucide-react"
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { Button } from "./ui/button";
-import { Sheet, SheetTrigger, SheetContent } from "./ui/sheet";
+import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle } from "./ui/sheet";
 import { navItems } from "@/lib/nav-items";
 
 
@@ -49,6 +49,9 @@ export function MobileNav() {
         </Button>
       </SheetTrigger>
       <SheetContent side="left" className="flex flex-col">
+         <SheetHeader>
+          <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+        </SheetHeader>
         <nav className="grid gap-2 text-lg font-medium">
           <div className="mb-4">
             <Logo />
