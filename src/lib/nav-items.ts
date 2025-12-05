@@ -8,6 +8,7 @@ import {
     Fuel,
     Clock,
     Bell,
+    Settings,
   } from "lucide-react";
   
   export const navItems = [
@@ -20,5 +21,6 @@ import {
     { href: "/dashboard/pricing", icon: DollarSign, label: "Price Setting" },
     { href: "/dashboard/expenses", icon: CreditCard, label: "Expenses" },
     { href: "/dashboard/reports", icon: BarChart, label: "Reports" },
+    { href: "/dashboard/settings", icon: Settings, label: "Settings" },
   ];
   
