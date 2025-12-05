@@ -1,3 +1,6 @@
+
+"use client";
+
 import { PlusCircle, File } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,18 +26,20 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { salesData } from "@/lib/data";
+import { useTransactions } from "@/hooks/use-storage";
 import { format } from "date-fns";
 
 export default function SalesPage() {
+  const { transactions } = useTransactions();
+
   return (
     <Tabs defaultValue="all">
       <div className="flex items-center">
         <TabsList>
           <TabsTrigger value="all">All</TabsTrigger>
-          <TabsTrigger value="petrol">Petrol</TabsTrigger>
-          <TabsTrigger value="diesel">Diesel</TabsTrigger>
-          <TabsTrigger value="premium" className="hidden sm:flex">
+          <TabsTrigger value="petrol" disabled>Petrol</TabsTrigger>
+          <TabsTrigger value="diesel" disabled>Diesel</TabsTrigger>
+          <TabsTrigger value="premium" className="hidden sm:flex" disabled>
             Premium
           </TabsTrigger>
         </TabsList>
@@ -45,11 +50,13 @@ export default function SalesPage() {
               Export
             </span>
           </Button>
-          <Button size="sm" className="h-8 gap-1">
-            <PlusCircle className="h-3.5 w-3.5" />
-            <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
-              Add Sale
-            </span>
+          <Button size="sm" className="h-8 gap-1" asChild>
+             <a href="/dashboard/dispensing">
+              <PlusCircle className="h-3.5 w-3.5" />
+              <span className="sr-only sm:not-sr-only sm:whitespace-nowrap">
+                Add Sale
+              </span>
+            </a>
           </Button>
         </div>
       </div>
@@ -68,7 +75,7 @@ export default function SalesPage() {
                   <TableHead className="hidden w-[100px] sm:table-cell">
                     ID
                   </TableHead>
-                  <TableHead>Customer</TableHead>
+                  <TableHead>Attendant</TableHead>
                   <TableHead>Fuel Type</TableHead>
                   <TableHead className="hidden md:table-cell">
                     Quantity (L)
@@ -77,33 +84,30 @@ export default function SalesPage() {
                     Payment
                   </TableHead>
                   <TableHead className="hidden md:table-cell">Date</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Total</span>
-                  </TableHead>
-                   <TableHead>
+                  <TableHead className="text-right">
                     Total
                   </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {salesData.map((sale) => (
+                {transactions.map((sale) => (
                   <TableRow key={sale.id}>
-                    <TableCell className="hidden sm:table-cell">{`#${sale.id.padStart(4, '0')}`}</TableCell>
-                    <TableCell className="font-medium">{sale.customerName}</TableCell>
+                    <TableCell className="hidden sm:table-cell">{`#${sale.id.slice(-6)}`}</TableCell>
+                    <TableCell className="font-medium">{sale.attendantName}</TableCell>
                     <TableCell>
                       <Badge variant="outline">{sale.fuelType}</Badge>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
-                      {sale.quantity.toFixed(2)}
+                      {sale.liters.toFixed(2)}
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
                        <Badge variant="secondary">{sale.paymentMethod}</Badge>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">
-                      {format(sale.date, "PPP")}
+                      {format(new Date(sale.timestamp), "PPP p")}
                     </TableCell>
                     <TableCell className="text-right">
-                      ${sale.totalPrice.toFixed(2)}
+                      ₦{sale.totalAmount.toFixed(2)}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -112,7 +116,7 @@ export default function SalesPage() {
           </CardContent>
           <CardFooter>
             <div className="text-xs text-muted-foreground">
-              Showing <strong>1-{salesData.length}</strong> of <strong>{salesData.length}</strong> sales
+              Showing <strong>1-{transactions.length}</strong> of <strong>{transactions.length}</strong> sales
             </div>
           </CardFooter>
         </Card>
@@ -120,3 +124,4 @@ export default function SalesPage() {
     </Tabs>
   );
 }
+
