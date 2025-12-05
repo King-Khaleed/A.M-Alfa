@@ -2,18 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Home,
-  ShoppingCart,
-  Package,
-  DollarSign,
-  CreditCard,
-  BarChart,
-  Menu,
-  Fuel,
-  Clock,
-  MoreHorizontal,
-} from "lucide-react";
+import { Menu, MoreHorizontal, Home, Fuel, Clock, BarChart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { Button } from "./ui/button";
@@ -90,18 +79,18 @@ export function MobileNav() {
 
 export function BottomNavBar() {
     const pathname = usePathname();
-    const attendantNavItems = [
-      { href: "/dashboard", icon: Home, label: "Home" },
-      { href: "/dashboard/dispensing", icon: Fuel, label: "Dispense" },
-      { href: "/dashboard/shifts", icon: Clock, label: "Shift" },
-      { href: "/dashboard/reports", icon: BarChart, label: "Reports" },
-      { href: "#", icon: MoreHorizontal, label: "More" },
-    ];
-  
+    const attendantNavItems = navItems.filter(item => ["Dashboard", "Dispensing", "Shift Management", "Reports"].includes(item.label));
+    
+    // Add "More" item
+     const moreItem = { href: "#", icon: MoreHorizontal, label: "More" };
+
+    const displayItems = [...attendantNavItems.slice(0, 4), moreItem];
+
+
     return (
       <div className="fixed bottom-0 left-0 z-50 w-full h-16 bg-background border-t">
         <div className="grid h-full max-w-lg grid-cols-5 mx-auto font-medium">
-          {attendantNavItems.map((item) => {
+          {displayItems.map((item) => {
             const isActive =
               (item.href === "/dashboard" && pathname === item.href) ||
               (item.href !== "/dashboard" && item.href !== "#" && pathname.startsWith(item.href));

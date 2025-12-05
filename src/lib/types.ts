@@ -29,3 +29,13 @@ export type FuelPrice = {
   fuelType: 'Petrol' | 'Diesel' | 'Premium';
   price: number;
 };
+
+export type Alert = {
+  id: string;
+  title: string;
+  description: string;
+  priority: 'critical' | 'warning' | 'info';
+  status: 'unread' | 'read' | 'archived';
+  timestamp: Date;
+  source: string;
+}

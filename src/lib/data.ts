@@ -1,4 +1,4 @@
-import type { Sale, InventoryItem, Expense, FuelPrice } from './types';
+import type { Sale, InventoryItem, Expense, FuelPrice, Alert } from './types';
 
 export const salesData: Sale[] = [
   { id: '1', customerName: 'John Doe', fuelType: 'Petrol', quantity: 30.5, pricePerLiter: 1.5, totalPrice: 45.75, paymentMethod: 'Card', date: new Date('2023-10-26T08:00:00') },
@@ -25,4 +25,61 @@ export const fuelPricesData: FuelPrice[] = [
   { fuelType: 'Petrol', price: 1.50 },
   { fuelType: 'Diesel', price: 1.30 },
   { fuelType: 'Premium', price: 1.70 },
+];
+
+export const alertsData: Alert[] = [
+    {
+      id: 'alert-1',
+      title: 'Critical Stock Level',
+      description: 'Petrol stock is at 1,800L, which is below the critical threshold of 2,000L. Immediate action required to avoid stockout.',
+      priority: 'critical',
+      status: 'unread',
+      timestamp: new Date(Date.now() - 10 * 60 * 1000), // 10 minutes ago
+      source: 'Inventory System',
+    },
+    {
+      id: 'alert-2',
+      title: 'Shift Report Due',
+      description: "Adeleke Adekunle's shift ended 25 minutes ago, but the final report has not been submitted.",
+      priority: 'critical',
+      status: 'unread',
+      timestamp: new Date(Date.now() - 25 * 60 * 1000), // 25 minutes ago
+      source: 'Shift Management',
+    },
+    {
+      id: 'alert-3',
+      title: 'Low Stock Warning',
+      description: 'Diesel stock has fallen to 4,500L, reaching the reorder point of 4,000L. Please schedule a new delivery.',
+      priority: 'warning',
+      status: 'unread',
+      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
+      source: 'Inventory System',
+    },
+     {
+      id: 'alert-4',
+      title: 'Shift Ending Soon',
+      description: 'Jane Doe\'s shift will end in 20 minutes. Please prepare for handover.',
+      priority: 'warning',
+      status: 'read',
+      timestamp: new Date(Date.now() - 6 * 60 * 60 * 1000), // 6 hours ago
+      source: 'Shift Management',
+    },
+    {
+      id: 'alert-5',
+      title: 'Daily Report Ready',
+      description: "Yesterday's full sales and operations report has been generated and is available for review.",
+      priority: 'info',
+      status: 'read',
+      timestamp: new Date(Date.now() - 8 * 60 * 60 * 1000), // 8 hours ago
+      source: 'Reporting Module',
+    },
+    {
+      id: 'alert-6',
+      title: 'System Sync Completed',
+      description: 'All offline transactions have been successfully synced with the server.',
+      priority: 'info',
+      status: 'archived',
+      timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000), // 1 day ago
+      source: 'System',
+    },
 ];
