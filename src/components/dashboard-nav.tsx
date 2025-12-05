@@ -9,7 +9,8 @@ import {
   DollarSign,
   CreditCard,
   BarChart,
-  Menu
+  Menu,
+  Fuel
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
@@ -19,6 +20,7 @@ import { Sheet, SheetTrigger, SheetContent } from "./ui/sheet";
 const navItems = [
   { href: "/dashboard", icon: Home, label: "Dashboard" },
   { href: "/dashboard/sales", icon: ShoppingCart, label: "Sales" },
+  { href: "/dashboard/dispensing", icon: Fuel, label: "Dispensing" },
   { href: "/dashboard/inventory", icon: Package, label: "Inventory" },
   { href: "/dashboard/pricing", icon: DollarSign, label: "Price Setting" },
   { href: "/dashboard/expenses", icon: CreditCard, label: "Expenses" },
