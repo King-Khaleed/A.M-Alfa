@@ -21,7 +21,7 @@ export const useUsers = () => {
 export const useTransactions = (filter?: { startDate?: string; endDate?: string }) => {
   const [transactions, setTransactions] = useState<FuelTransaction[]>([]);
   
-  useEffect(() => {
+  const refreshTransactions = useCallback(() => {
     if (typeof window !== 'undefined') {
         if (filter?.startDate && filter?.endDate) {
             setTransactions(storage.getTransactionsByDate(filter.startDate, filter.endDate));
@@ -30,6 +30,10 @@ export const useTransactions = (filter?: { startDate?: string; endDate?: string 
         }
     }
   }, [filter]);
+
+  useEffect(() => {
+    refreshTransactions();
+  }, [refreshTransactions]);
   
   const addTransaction = useCallback((transactionData: Omit<FuelTransaction, 'id'>) => {
     if (typeof window === 'undefined') return null;
@@ -46,28 +50,38 @@ export const useTransactions = (filter?: { startDate?: string; endDate?: string 
         alertService.checkLowStock();
     }
     
-    // Update today's transactions state
-    setTransactions(prev => [newTx, ...prev].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()));
+    refreshTransactions();
     
     return newTx;
-  }, []);
+  }, [refreshTransactions]);
   
-  return { transactions, addTransaction };
+  return { transactions, addTransaction, refreshTransactions };
 };
 
 export const useShifts = () => {
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [activeShift, setActiveShift] = useState<Shift | null>(null);
-  
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
+
+  const refreshShifts = useCallback(() => {
+     if (typeof window !== 'undefined') {
         const allShifts = storage.getShifts();
-        setShifts(allShifts);
+        setShifts(allShifts.sort((a,b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime()));
         setActiveShift(allShifts.find(s => s.status === 'active') || null);
     }
   }, []);
   
+  useEffect(() => {
+    refreshShifts();
+  }, [refreshShifts]);
+  
   const startShift = useCallback((shiftData: Omit<Shift, 'id' | 'status' | 'totalTransactions' | 'totalLiters' | 'totalAmount'>) => {
+    if (typeof window === 'undefined') return null;
+    const active = storage.getActiveShift();
+    if (active) {
+        // Another shift is already active
+        return null;
+    }
+
     const newShift = storage.addShift({
       ...shiftData,
       status: 'active',
@@ -77,11 +91,10 @@ export const useShifts = () => {
     });
     if (!newShift) return null;
 
-    setShifts(prev => [newShift, ...prev]);
-    setActiveShift(newShift);
+    refreshShifts();
     
     return newShift;
-  }, []);
+  }, [refreshShifts]);
   
   const endShift = useCallback((shiftId: string, endData: {
     endTime: string;
@@ -89,14 +102,14 @@ export const useShifts = () => {
     cashOnHand: number;
     incidents?: string;
   }) => {
+     if (typeof window === 'undefined') return null;
     const shift = storage.updateShift(shiftId, {
       ...endData,
       status: 'completed',
     });
     
     if (shift) {
-      setActiveShift(null);
-      setShifts(prev => prev.map(s => s.id === shiftId ? shift : s));
+      refreshShifts();
       
       // Create shift completion alert
       storage.addAlert({
@@ -109,19 +122,23 @@ export const useShifts = () => {
     }
     
     return shift;
-  }, []);
+  }, [refreshShifts]);
   
-  return { shifts, activeShift, startShift, endShift };
+  return { shifts, activeShift, startShift, endShift, refreshShifts };
 };
 
 export const useInventory = () => {
   const [inventory, setInventory] = useState<Inventory | null>(null);
-  
-  useEffect(() => {
+
+  const refreshInventory = useCallback(() => {
     if (typeof window !== 'undefined') {
         setInventory(storage.getInventory());
     }
   }, []);
+  
+  useEffect(() => {
+    refreshInventory();
+  }, [refreshInventory]);
   
   const updatePrice = useCallback((newPrice: number) => {
     const user = authService.getCurrentUser();
@@ -135,7 +152,7 @@ export const useInventory = () => {
       lastUpdatedBy: user.id,
     });
     
-    setInventory(updated);
+    refreshInventory();
     
     // Create price change alert
     if(updated) {
@@ -149,14 +166,8 @@ export const useInventory = () => {
     }
     
     return updated;
-  }, [inventory]);
+  }, [inventory, refreshInventory]);
 
-   const refreshInventory = useCallback(() => {
-    if (typeof window !== 'undefined') {
-        setInventory(storage.getInventory());
-    }
-  }, []);
-  
   return { inventory, updatePrice, refreshInventory };
 };
 
@@ -207,3 +218,5 @@ export const useSettings = () => {
   
   return { settings, updateSettings };
 };
+
+    
