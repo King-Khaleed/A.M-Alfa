@@ -1,5 +1,8 @@
 import type { Sale, InventoryItem, Expense, FuelPrice, Alert } from './types';
 
+// This data is now primarily for design reference and can be removed 
+// once all components are connected to local storage hooks.
+
 export const salesData: Sale[] = [
   { id: '1', customerName: 'John Doe', fuelType: 'Petrol', quantity: 30.5, pricePerLiter: 1.5, totalPrice: 45.75, paymentMethod: 'Card', date: new Date('2023-10-26T08:00:00') },
   { id: '2', customerName: 'Jane Smith', fuelType: 'Diesel', quantity: 50.2, pricePerLiter: 1.3, totalPrice: 65.26, paymentMethod: 'Cash', date: new Date('2023-10-26T09:15:00') },
@@ -83,3 +86,4 @@ export const alertsData: Alert[] = [
       source: 'System',
     },
 ];
+
