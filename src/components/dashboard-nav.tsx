@@ -12,22 +12,14 @@ import {
   Menu,
   Fuel,
   Clock,
+  MoreHorizontal,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { Button } from "./ui/button";
 import { Sheet, SheetTrigger, SheetContent } from "./ui/sheet";
+import { navItems } from "@/lib/nav-items";
 
-const navItems = [
-  { href: "/dashboard", icon: Home, label: "Dashboard" },
-  { href: "/dashboard/sales", icon: ShoppingCart, label: "Sales" },
-  { href: "/dashboard/dispensing", icon: Fuel, label: "Dispensing" },
-  { href: "/dashboard/shifts", icon: Clock, label: "Shift Management" },
-  { href: "/dashboard/inventory", icon: Package, label: "Inventory" },
-  { href: "/dashboard/pricing", icon: DollarSign, label: "Price Setting" },
-  { href: "/dashboard/expenses", icon: CreditCard, label: "Expenses" },
-  { href: "/dashboard/reports", icon: BarChart, label: "Reports" },
-];
 
 export function DashboardNav() {
   const pathname = usePathname();
@@ -95,3 +87,39 @@ export function MobileNav() {
     </Sheet>
   );
 }
+
+export function BottomNavBar() {
+    const pathname = usePathname();
+    const attendantNavItems = [
+      { href: "/dashboard", icon: Home, label: "Home" },
+      { href: "/dashboard/dispensing", icon: Fuel, label: "Dispense" },
+      { href: "/dashboard/shifts", icon: Clock, label: "Shift" },
+      { href: "/dashboard/reports", icon: BarChart, label: "Reports" },
+      { href: "#", icon: MoreHorizontal, label: "More" },
+    ];
+  
+    return (
+      <div className="fixed bottom-0 left-0 z-50 w-full h-16 bg-background border-t">
+        <div className="grid h-full max-w-lg grid-cols-5 mx-auto font-medium">
+          {attendantNavItems.map((item) => {
+            const isActive =
+              (item.href === "/dashboard" && pathname === item.href) ||
+              (item.href !== "/dashboard" && item.href !== "#" && pathname.startsWith(item.href));
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                className={cn(
+                  "inline-flex flex-col items-center justify-center px-5 hover:bg-gray-50 dark:hover:bg-gray-800 group",
+                  isActive ? "text-primary" : "text-muted-foreground"
+                )}
+              >
+                <item.icon className="w-5 h-5 mb-1" />
+                <span className="text-xs">{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
